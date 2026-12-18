@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>flashOS 0.0.6 (CrMilestone6OfficalBuild)</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; font-family:monospace; user-select:none; }
+  body { background:#0a0a0a; color:#d4d4d4; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:12px; gap:10px; }
+  .bar { display:flex; gap:6px; }
+  .bar button { background:#171717; color:#aaa; border:1px solid #444; padding:5px 10px; cursor:pointer; font-size:12px; }
+  .bar button:hover { background:#eee; color:#000; }
+  .j-phone { width:356px; height:690px; background:linear-gradient(145deg,#1f2126,#121316); border-radius:38px; padding:14px 13px; border:3px solid #3a3e47; box-shadow:0 20px 50px rgba(0,0,0,.8),inset 0 0 8px rgba(255,255,255,.06); display:flex; flex-direction:column; align-items:center; justify-content:space-between; }
+  .j-top { width:100%; height:30px; display:flex; align-items:center; justify-content:center; }
+  .j-sensors { display:flex; align-items:center; gap:12px; }
+  .j-dot { width:6px; height:6px; border-radius:50%; background:#090a0d; border:1px solid #2c3038; }
+  .j-ear { width:54px; height:5px; border-radius:3px; background:#0b0c0e; border:1px solid #383c45; cursor:pointer; }
+  .j-cam { width:9px; height:9px; border-radius:50%; background:#0d1322; border:1.5px solid #3c4252; }
+  .screen { width:100%; height:572px; background:#000; border:1.5px solid #262930; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .status { height:22px; padding:0 8px; display:flex; align-items:center; justify-content:space-between; font-size:11px; color:#777; border-bottom:1px solid #1a1a1a; flex-shrink:0; }
+  .status button { background:#171717; border:1px solid #444; color:#ddd; font-size:10px; padding:1px 5px; cursor:pointer; }
+  .term { flex:1; display:flex; flex-direction:column; padding:8px; font-size:12px; overflow:hidden; }
+  .out { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px; line-height:1.35; word-break:break-word; }
+  .in-row { display:flex; align-items:center; gap:6px; border-top:1px solid #262626; padding-top:6px; }
+  .in-row input { flex:1; background:transparent; border:none; color:#fff; font-size:12px; outline:none; user-select:text; }
+  .tui { display:none; flex:1; flex-direction:column; background:#000084; color:#fff; padding:8px; font-size:11.5px; justify-content:space-between; }
+  .tui.active { display:flex; }
+  .tui-box { border:1px solid #aaa; padding:8px; flex:1; display:flex; flex-direction:column; gap:6px; overflow-y:auto; }
+  .tui-title { background:#aaa; color:#000084; padding:2px 6px; font-weight:bold; text-align:center; }
+  .tui-opt { padding:4px 6px; cursor:pointer; border:1px solid transparent; }
+  .tui-opt.sel { background:#aaa; color:#000084; font-weight:bold; }
+  .tui-bar { height:12px; border:1px solid #fff; padding:1px; margin-top:4px; }
+  .tui-fill { height:100%; width:0%; background:#fff; }
+  .osk { background:#0d0d0d; border-top:1px solid #262626; padding:4px 3px 6px; display:flex; flex-direction:column; gap:3px; flex-shrink:0; }
+  .osk.hidden { display:none; }
+  .row { display:flex; gap:2px; }
+  .k { flex:1; height:29px; background:#1a1a1a; border:1px solid #333; color:#eee; font-size:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .k:active, .k.on { background:#eee; color:#000; }
+  .k.m { flex:1.5; font-size:10px; background:#121212; }
+  .k.w { flex:3.5; font-size:10px; }
+  .k.t { height:23px; font-size:10px; background:#111; color:#999; }
+  .j-bot { width:100%; height:42px; display:flex; align-items:center; justify-content:space-around; padding:0 18px; }
+  .j-cap { color:#5e626d; font-size:14px; cursor:pointer; padding:6px 14px; border-radius:8px; transition:all .1s; }
+  .j-cap:active { color:#fff; background:rgba(255,255,255,.08); transform:scale(.92); }
+  .j-home { width:64px; height:24px; border-radius:12px; background:#16181c; border:2px solid #484d59; cursor:pointer; box-shadow:inset 0 1px 2px rgba(255,255,255,.1); }
+  .j-home:active { transform:scale(.95); border-color:#8e96a8; }
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="boot()">Reboot</button><button onclick="openTui()">TUI Setup</button><button onclick="halt()">Power Off</button></div>
+<div class="j-phone">
+  <div class="j-top"><div class="j-sensors"><div class="j-dot"></div><div class="j-dot"></div><div class="j-ear" onclick="earTap()"></div><div class="j-cam"></div></div></div>
+  <div class="screen">
+    <div class="status"><span>tty1 | m6-build</span><span id="usr">root@flashOS</span><button onclick="oskToggle()">[KBD]</button></div>
+    <div class="term" id="term-box"><div class="out" id="out"></div><div class="in-row" id="in-box"><span id="prm">/#</span><input id="inp" autocomplete="off" onkeydown="if(event.key==='Enter')run()"></div></div>
+    <div class="tui" id="tui-box"><div class="tui-title">flashOS 0.0.6 (CrMilestone6OfficalBuild) Setup</div><div class="tui-box" id="tui-body"></div><div style="font-size:10px;text-align:center;color:#ccc;padding-top:4px;">[↑/↓] Move  [ENTER] Select  [ESC] Exit</div></div>
+    <div class="osk" id="osk"></div>
+  </div>
+  <div class="j-bot"><div class="j-cap" role="button">▢</div><button class="j-home" onclick="hw()" title="Home / Power / Toggle OSK"></button><div class="j-cap" role="button">↩</div></div>
+</div>
+<script>
+  let cwd="/", user="root", shf=0, sym=0, ctl=0, hist=[], hIdx=-1, halted=0, tuiMode=0, tuiStep=0, tuiIdx=0, usedMB=412, totalMB=16384, earCount=0;
+  let cfg={disk:"/dev/mmcblk0 (16GB eMMC)",fs:"ext4",host:"flashOS",user:"Admin",pkg:"base + buffyboard"};
+  const DEV_WARN="This is a developmental build that is compiled only for the purpose of adding features and testing bugs. It is only supposed to be in the hands of compilers and trusted developers. Please do not leak until this milestone is finished.";
+  const fs={"/readme.txt":"0.0.6 CrMilestone6OfficalBuild\nthe FlashOS community. 2026.","/etc/version":"0.0.6 CrMilestone6OfficalBuild","/etc/.devwarn":DEV_WARN};
+  const dirs=new Set(["/","/bin","/etc","/home","/tmp"]), pkgs=["base","buffyboard","coreutils"], pkgSizes={};
+  const out=document.getElementById("out"), inp=document.getElementById("inp");
+
+  function log(t){ const d=document.createElement("div"); d.style.whiteSpace="pre-wrap"; d.textContent=t; out.appendChild(d); out.scrollTop=out.scrollHeight; }
+  function path(p){ if(!p||p===".")return cwd; if(p==="~")return"/"; if(p===".."){let a=cwd.split("/").filter(Boolean);a.pop();return"/"+a.join("/");} let f=p.startsWith("/")?p:(cwd==="/"?"/"+p:cwd+"/"+p); return f.length>1&&f.endsWith("/")?f.slice(0,-1):f; }
+  function prompt(){ document.getElementById("prm").textContent=cwd+(user==="root"?"#":"$"); document.getElementById("usr").textContent=user+"@"+cfg.host; }
+  function oskToggle(){ document.getElementById("osk").classList.toggle("hidden"); }
+  function hw(){ halted?boot():oskToggle(); }
+  function earTap(){ earCount++; if(earCount>=5){ earCount=0; log("\n[SECRET DEV NOTICE]\n"+DEV_WARN+"\n"); } }
+
+  function halt(){ tuiMode=0; document.getElementById("tui-box").classList.remove("active"); document.getElementById("term-box").style.display="flex"; halted=1; out.innerHTML=""; document.getElementById("in-box").style.display="none"; log("[ SYSTEM HALTED - Press Home button ]"); }
+  function boot(){
+    tuiMode=0; document.getElementById("tui-box").classList.remove("active"); document.getElementById("term-box").style.display="flex";
+    halted=0; out.innerHTML=""; document.getElementById("in-box").style.display="none";
+    const b=["Bootloader (CrMilestone6OfficalBuild)...","Kernel: flashOS 0.0.6","Init: buffyboard framebuffer OSK","Mounting rootfs (rw)...","Spawning /bin/sh on tty1..."];
+    b.forEach((l,i)=>setTimeout(()=>log(l),i*160));
+    setTimeout(()=>{ out.innerHTML=""; document.getElementById("in-box").style.display="flex"; log("0.0.6 CrMilestone6OfficalBuild (tty1)\nType 'help' or 'flashinstall' for setup.\n"); inp.focus(); }, b.length*160+180);
+  }
+
+  function openTui(){ halted=0; tuiMode=1; tuiStep=0; tuiIdx=0; document.getElementById("term-box").style.display="none"; document.getElementById("tui-box").classList.add("active"); renderTui(); }
+  function closeTui(){ tuiMode=0; document.getElementById("tui-box").classList.remove("active"); document.getElementById("term-box").style.display="flex"; inp.focus(); }
+
+  function renderTui(){
+    const b=document.getElementById("tui-body"); b.innerHTML="";
+    if(tuiStep===0){
+      b.innerHTML="<div>flashOS 0.0.6 (CrMilestone6OfficalBuild)<br>Select option to toggle or install:</div>";
+      const opts=["Target Disk : "+cfg.disk,"Filesystem  : "+cfg.fs,"Hostname    : "+cfg.host,"User Account: "+cfg.user,"Profile     : "+cfg.pkg,"[ >> INSTALL FLASHOS TO EMMC << ]","[ Exit to Shell ]"];
+      opts.forEach((o,i)=>{ const d=document.createElement("div"); d.className="tui-opt"+(i===tuiIdx?" sel":""); d.textContent=(i===tuiIdx?"> ":"  ")+o; d.onclick=()=>{tuiIdx=i;tuiSelect();}; b.appendChild(d); });
+    } else if(tuiStep===1){
+      b.innerHTML="<div>Installing 0.0.6 CrMilestone6OfficalBuild...</div><div id='tui-log'>Partitioning "+cfg.disk+"...</div><div class='tui-bar'><div class='tui-fill' id='tui-p'></div></div>";
+      const steps=["Formatting "+cfg.fs+" on /dev/mmcblk0p2...","Extracting "+cfg.pkg+"...","Writing /etc/fstab & /etc/hostname...","Creating user "+cfg.user+"...","Flashing boot.img... Done!"];
+      steps.forEach((s,i)=>setTimeout(()=>{ const l=document.getElementById("tui-log"), p=document.getElementById("tui-p"); if(l)l.textContent=s; if(p)p.style.width=((i+1)*20)+"%"; }, (i+1)*320));
+      setTimeout(()=>{ totalMB=cfg.disk.includes("32GB")?32768:16384; usedMB=528; fs["/etc/hostname"]=cfg.host; dirs.add("/home/"+cfg.user); tuiStep=2; renderTui(); }, 1900);
+    } else {
+      b.innerHTML="<div>Installation Complete!<br><br>Target: "+cfg.disk+"<br>User: "+cfg.user+" | Host: "+cfg.host+"<br><br>Press ENTER to return to shell.</div>";
+    }
+  }
+
+  function tuiSelect(){
+    if(tuiStep===2){ closeTui(); log("[flashinstall] Installed 0.0.6 CrMilestone6OfficalBuild to "+cfg.disk); return; }
+    if(tuiStep===1) return;
+    if(tuiIdx===0) cfg.disk=cfg.disk.includes("16GB")?"/dev/mmcblk0 (32GB eMMC)":"/dev/mmcblk0 (16GB eMMC)";
+    else if(tuiIdx===1) cfg.fs=cfg.fs==="ext4"?"f2fs":"ext4";
+    else if(tuiIdx===2) cfg.host=cfg.host==="flashOS"?"flash-m6":"flashOS";
+    else if(tuiIdx===3) cfg.user=cfg.user==="Admin"?"george":"Admin";
+    else if(tuiIdx===4) cfg.pkg=cfg.pkg.includes("buffy")?"minimal-core":"base + buffyboard";
+    else if(tuiIdx===5){ tuiStep=1; renderTui(); return; }
+    else if(tuiIdx===6){ closeTui(); return; }
+    renderTui();
+  }
+
+  function drawOsk(){
+    const el=document.getElementById("osk"); el.innerHTML="";
+    const top=[{l:"ESC",a:"esc",c:"t"},{l:"TAB",a:"tab",c:"t"},{l:"CTRL",a:"ctl",c:"t"+(ctl?" on":"")},{l:"/",v:"/",c:"t"},{l:"-",v:"-",c:"t"},{l:">",v:">",c:"t"},{l:"|",v:"|",c:"t"},{l:"↑",a:"up",c:"t"},{l:"↓",a:"dn",c:"t"}];
+    const r1=sym?["1","2","3","4","5","6","7","8","9","0"]:["q","w","e","r","t","y","u","i","o","p"];
+    const r2=sym?["@","#","$","%","&","*","(",")","_","+"]:["a","s","d","f","g","h","j","k","l"];
+    const r3=sym?[{l:"ABC",a:"sym",c:"m on"},"!","?",":",";","'","\"","=",{l:"DEL",a:"del",c:"m"}]:[{l:"SHF",a:"shf",c:"m"+(shf?" on":"")},"z","x","c","v","b","n","m",{l:"DEL",a:"del",c:"m"}];
+    const r4=[{l:sym?"ABC":"123",a:"sym",c:"m"},{l:".",v:"."},{l:"SPACE",v:" ",c:"w"},{l:"~",v:"~"},{l:"RET",a:"ret",c:"m"}];
+    [top,r1,r2,r3,r4].forEach(r=>{
+      const d=document.createElement("div"); d.className="row";
+      r.forEach(x=>{
+        const k=document.createElement("div");
+        if(typeof x==="string"){ const ch=shf&&!sym?x.toUpperCase():x; k.className="k"; k.textContent=ch; k.onclick=()=>key({v:ch}); }
+        else { k.className="k "+(x.c||""); k.textContent=x.l; k.onclick=()=>key(x); }
+        d.appendChild(k);
+      });
+      el.appendChild(d);
+    });
+  }
+
+  function key(x){
+    if(tuiMode){
+      if(x.a==="esc"){closeTui();return;}
+      if(x.a==="up"&&tuiStep===0){tuiIdx=(tuiIdx+6)%7;renderTui();return;}
+      if(x.a==="dn"&&tuiStep===0){tuiIdx=(tuiIdx+1)%7;renderTui();return;}
+      if(x.a==="ret"){tuiSelect();return;}
+      return;
+    }
+    inp.focus();
+    if(x.a==="shf"){shf=!shf;drawOsk();return;}
+    if(x.a==="sym"){sym=!sym;shf=0;drawOsk();return;}
+    if(x.a==="ctl"){ctl=!ctl;drawOsk();return;}
+    if(x.a==="esc"){inp.value="";ctl=0;drawOsk();return;}
+    if(x.a==="del"){inp.value=inp.value.slice(0,-1);return;}
+    if(x.a==="ret"){run();return;}
+    if(x.a==="up"&&hist.length&&hIdx<hist.length-1){hIdx++;inp.value=hist[hist.length-1-hIdx];return;}
+    if(x.a==="dn"){hIdx>0?(hIdx--,inp.value=hist[hist.length-1-hIdx]):(hIdx=-1,inp.value="");return;}
+    if(x.a==="tab"){
+      let p=inp.value.split(" "), last=p[p.length-1], pre=cwd==="/"?"/":cwd+"/", all=[];
+      dirs.forEach(d=>{if(d.startsWith(pre)&&d!==cwd)all.push(d.slice(pre.length).split("/")[0]);});
+      Object.keys(fs).forEach(f=>{if(f.startsWith(pre))all.push(f.slice(pre.length).split("/")[0]);});
+      let m=all.find(c=>c.startsWith(last)); if(m){p[p.length-1]=m;inp.value=p.join(" ");} return;
+    }
+    if(x.v!==undefined){
+      if(ctl){ if(x.v.toLowerCase()==="c"){log(cwd+(user==="root"?"#":"$")+" "+inp.value+"^C");inp.value="";} if(x.v.toLowerCase()==="l")out.innerHTML=""; ctl=0;drawOsk();return; }
+      inp.value+=x.v; if(shf){shf=0;drawOsk();}
+    }
+  }
+  function runApp(app,args){
+    const n=app.toLowerCase();
+    if(n==="calc"){ let expr=args.join(""); if(!expr){log("Usage: calc <expr> (e.g. calc 12*8)");return;} try{if(!/^[0-9+\-*/().\s]+$/.test(expr))throw 0;log(expr+" = "+Function("return ("+expr+")")());}catch(e){log("calc: invalid expression");} }
+    else if(n==="sysmon"){ let pct=Math.round((usedMB/totalMB)*100); log("[sysmon - 0.0.6 CrMilestone6OfficalBuild]\nCPU : ARM Cortex-A53 @ 1.2GHz [Load: 14%]\nRAM : 318MB / 1536MB [21%]\nDISK: "+usedMB+"MB / "+totalMB+"MB ["+pct+"%]\nPID 1: /sbin/init | PID 42: buffyboard | PID 88: /bin/sh"); }
+    else if(n==="notes"){ if(!args.length){log(fs["/home/notes.txt"]||"[notes empty] Use: notes <text>");return;} fs["/home/notes.txt"]=(fs["/home/notes.txt"]?fs["/home/notes.txt"]+"\n":"")+"- "+args.join(" "); log("Saved to /home/notes.txt"); }
+    else if(n==="clock"){ log("[clock] "+new Date().toString()); }
+    else { log("["+app+" v0.1-m6] Executed /bin/"+app+(args.length?" with args: "+args.join(" "):"")+"\nStatus: OK (0 errors)"); }
+  }
+
+  function run(){
+    const raw=inp.value.trim(); if(!raw)return;
+    hist.push(raw); hIdx=-1; log(cwd+(user==="root"?"#":"$")+" "+raw); inp.value="";
+    if(raw.startsWith("echo ")&&raw.includes(" > ")){
+      let i=raw.indexOf(" > "); fs[path(raw.slice(i+3).trim())]=raw.slice(5,i).replace(/^['"]|['"]$/g,""); return;
+    }
+    const a=raw.split(/\s+/), c=a[0].toLowerCase(), arg=a[1];
+    if(c==="help") log("flashver  neofetch  install <app>  remove <app>  strge  flashinstall  ls [-a]  cd  pwd  touch  cat  echo >  mkdir  rm  uname  whoami  su  date  osk  clear  reboot  poweroff\nTry: install calc, install sysmon, install notes, install clock");
+    else if(c==="flashver") log("0.0.6 CrMilestone6OfficalBuild\nthe FlashOS community. 2026.");
+    else if(c==="devmsge") log(DEV_WARN);
+    else if(c==="flashinstall"||c==="setup") openTui();
+    else if(c==="neofetch") log("   /\\     "+user+"@"+cfg.host+"\n  / /     --------------\n /_  /    OS: flashOS 0.0.6 (CrMilestone6OfficalBuild)\n  / /     Arch: ARMv7l / aarch64\n /_/      Shell: /bin/sh\n          OSK: buffyboard\n          Pkgs: "+pkgs.length+" ("+pkgs.join(", ")+")\n          Disk: "+(usedMB/1024).toFixed(2)+"G / "+(totalMB/1024).toFixed(1)+"G");
+    else if(c==="strge"){ let free=totalMB-usedMB, pct=Math.round((usedMB/totalMB)*100); log("Device: /dev/mmcblk0 ("+cfg.fs+")\nTotal : "+(totalMB/1024).toFixed(1)+" GB ("+totalMB+" MB)\nUsed  : "+(usedMB/1024).toFixed(2)+" GB ("+usedMB+" MB) ["+pct+"%]\nFree  : "+(free/1024).toFixed(2)+" GB ("+free+" MB)"); }
+    else if(c==="install"){
+      if(!arg){log("install: missing <App_name>");return;}
+      let app=a[1]; if(pkgs.includes(app)){log(app+" is already installed. Type '"+app+"' to run it.");return;}
+      let sz=Math.floor(Math.random()*45)+12;
+      log("Fetching "+app+"-m6.pkg ("+sz+"MB)...\nUnpacking to /bin/"+app+"...");
+      pkgs.push(app); pkgSizes[app]=sz; usedMB+=sz;
+      fs["/bin/"+app]="#!/bin/sh\n# Executable binary: "+app+" (CrMilestone6OfficalBuild)";
+      log("Installed "+app+" ("+sz+"MB). Run it by typing '"+app+"'.");
+    }
+    else if(c==="remove"){
+      if(!arg){log("remove: missing <App_name>");return;}
+      let app=a[1]; if(["base","buffyboard","coreutils"].includes(app)){log("remove: cannot remove core package '"+app+"'");return;}
+      let i=pkgs.indexOf(app); if(i===-1){log("remove: '"+app+"' is not installed");return;}
+      pkgs.splice(i,1); usedMB-=pkgSizes[app]||20; delete fs["/bin/"+app]; log("Removed "+app+".");
+    }
+    else if(c==="ls"){
+      let showAll=arg==="-a", pArg=showAll?a[2]:arg, t=pArg?path(pArg):cwd;
+      if(!dirs.has(t)){log(fs[t]!==undefined?pArg:"ls: no such file/dir");return;}
+      let s=new Set(), pre=t==="/"?"/":t+"/";
+      dirs.forEach(d=>{if(d!==t&&d.startsWith(pre)){let r=d.slice(pre.length);if(!r.includes("/")&&(showAll||!r.startsWith(".")))s.add(r+"/");}});
+      Object.keys(fs).forEach(f=>{if(f.startsWith(pre)){let r=f.slice(pre.length);if(!r.includes("/")&&(showAll||!r.startsWith(".")))s.add(r);}});
+      log(Array.from(s).sort().join("  "));
+    }
+    else if(c==="cd"){ let t=path(arg||"/"); dirs.has(t)?(cwd=t,prompt()):log("cd: no such directory"); }
+    else if(c==="pwd") log(cwd);
+    else if(c==="touch"){ if(!arg)log("touch: missing file"); else if(fs[path(arg)]===undefined)fs[path(arg)]=""; }
+    else if(c==="cat"){ let p=path(arg); log(!arg?"cat: missing file":dirs.has(p)?"cat: is a directory":fs[p]!==undefined?fs[p]:"cat: no such file"); }
+    else if(c==="mkdir"){ let p=path(arg); if(!arg)log("mkdir: missing operand"); else if(dirs.has(p)||fs[p]!==undefined)log("mkdir: exists"); else dirs.add(p); }
+    else if(c==="rm"){ let p=path(arg); if(fs[p]!==undefined)delete fs[p]; else if(dirs.has(p)&&p!=="/")dirs.delete(p); else log("rm: not found"); }
+    else if(c==="echo") log(a.slice(1).join(" "));
+    else if(c==="uname") log(arg==="-a"?"flashOS 0.0.6 CrMilestone6OfficalBuild 2026 FlashOS community":"flashOS");
+    else if(c==="whoami") log(user);
+    else if(c==="su"){ user=arg||"root"; prompt(); }
+    else if(c==="date") log(new Date().toUTCString());
+    else if(c==="osk") oskToggle();
+    else if(c==="clear"||c==="cls") out.innerHTML="";
+    else if(c==="reboot") boot();
+    else if(c==="poweroff"||c==="shutdown") halt();
+    else if(fs["/bin/"+a[0]]!==undefined) runApp(a[0],a.slice(1));
+    else log("sh: "+a[0]+": command not found");
+  }
+
+  document.addEventListener("keydown",e=>{
+    if(!tuiMode)return;
+    if(e.key==="ArrowUp"){e.preventDefault();key({a:"up"});}
+    else if(e.key==="ArrowDown"){e.preventDefault();key({a:"dn"});}
+    else if(e.key==="Enter"){e.preventDefault();key({a:"ret"});}
+    else if(e.key==="Escape"){e.preventDefault();key({a:"esc"});}
+  });
+
+  window.onload=()=>{ drawOsk(); prompt(); boot(); };
+</script>
+</body>
+</html>
